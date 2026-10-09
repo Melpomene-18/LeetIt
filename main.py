@@ -4,6 +4,8 @@ from discord import app_commands
 import os
 from dotenv import load_dotenv
 
+from db import models
+
 load_dotenv()
 
 class MyBot(commands.Bot):
@@ -12,6 +14,7 @@ class MyBot(commands.Bot):
         super().__init__(command_prefix="!", intents=intents)
 
     async def setup_hook(self):
+        await models.init_db()
         await self.tree.sync()  # push slash commands to Discord
 
 bot = MyBot()
