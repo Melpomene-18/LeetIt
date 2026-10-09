@@ -9,7 +9,7 @@ class TrackingCog(commands.Cog):
 
     @app_commands.command(name="link", description="Link your LeetCode account")
     async def link(self, interaction: discord.Interaction, leetcode_username: str):
-        await models.set_leetcode_name(interaction.user.id, leetcode_username)
+        await models.set_leetcode_name(str(interaction.user.id), leetcode_username)
         await interaction.response.send_message(f"Linked as {leetcode_username}!")
 
 async def setup(bot):
