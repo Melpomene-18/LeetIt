@@ -20,10 +20,14 @@ async def init_db(path: str = "leetcode.db") -> aiosqlite.Connection:
     # Return our database connection for subsequent use.
     return _db
 
-async def create_user(discord_id: str) -> None:
+async def set_leetcode_name(discord_id: str, leetcode_name: str) -> None:
     await _db.execute(
-        "INSERT OR IGNORE INTO users (discord_id) VALUES (?)",
-        (discord_id,),
+        """
+        INSERT INTO users (discord_id, leetcode_name)
+        VALUES (?, ?)
+        ON CONFLICT(discord_id) DO UPDATE SET leetcode_name = excluded.leetcode_name
+        """,
+        (discord_id, leetcode_name),
     )
     await _db.commit()
 
