@@ -36,3 +36,25 @@ async def fetch_daily() -> dict:
         response.raise_for_status()
         data = response.json()
     return data["data"]["activeDailyCodingChallengeQuestion"]
+
+async def get_daily_problem() -> dict:
+    """
+    Translates the dictionary obtained from fetch_daily into an easier to read format,
+    while also fixing up any minor inconsistencies.
+
+    Parameters:
+    None
+
+    Returns:
+    dict: A dictionary representing the unnested information about the daily LeetCode problem.
+    """
+    raw = await fetch_daily()
+    question = raw["question"]
+
+    return {
+        "date": raw["date"],
+        "link": "https://leetcode.com" + raw["link"],
+        "title": question["title"],
+        "slug": question["titleSlug"],
+        "difficulty": question["difficulty"]
+    }
