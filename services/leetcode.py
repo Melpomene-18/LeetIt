@@ -1,6 +1,6 @@
 import httpx
 
-# Constants corresponding to the url, query,, and headers, respectively.
+# Constants corresponding to the url, query, and headers, respectively.
 GRAPHQL_URL = "https://leetcode.com/graphql/"
 QUERY = """
 query {
@@ -29,6 +29,7 @@ async def fetch_daily() -> dict:
     Return:
     dict: Dictionary representing the returned values retrieved by our fetch API.
     """
+
     async with httpx.AsyncClient() as client:
         response = await client.post(
             GRAPHQL_URL, json={"query": QUERY}, headers=HEADERS
@@ -48,6 +49,7 @@ async def get_daily_problem() -> dict:
     Returns:
     dict: A dictionary representing the unnested information about the daily LeetCode problem.
     """
+    
     raw = await fetch_daily()
     question = raw["question"]
 
