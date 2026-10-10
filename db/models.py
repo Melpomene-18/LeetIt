@@ -5,38 +5,42 @@ _db: aiosqlite.Connection | None = None
 
 async def init_db(path: str = "leetcode.db") -> aiosqlite.Connection:
     """
-        Initializes the database, and creates it assuming it doesn't already exist.
+    Initializes the database, and creates it assuming it doesn't already exist.
 
-        Parameters:
-        path (str): The path and name that your database corresponds to, defaults to 'leetcode.db'.
+    Parameters:
+    path (str): The path and name that your database corresponds to, defaults to 'leetcode.db'.
 
-        Return:
-        aiosqlite.Connection: A connection class that corresponds to the database connection.
+    Return:
+    aiosqlite.Connection: A connection class that corresponds to the database connection.
     """
-    
+
+    # Defines the database globally.
     global _db
+
+    # Connects and modifies subsequent database value access by using keys, rather than index.
     _db = await aiosqlite.connect(path)
-
     _db.row_factory = aiosqlite.Row
-    await _db.execute("PRAGMA foreign_keys = ON")
 
+    # Enables foreign keys, and initializes the database based on the schema file.
+    await _db.execute("PRAGMA foreign_keys = ON")
     with open("db/schema.sql") as f:
         await _db.executescript(f.read())
     await _db.commit()
 
+    # Returns the active database connection.
     return _db
 
 async def set_leetcode_name(discord_id: str, leetcode_name: str) -> None:
     """
-        Inserts or sets the LeetCode username and it's corresponding discord_id,
-        based on whether or not it already exists.
+    Inserts or sets the LeetCode username and it's corresponding discord_id,
+    based on whether or not it already exists.
 
-        Parameters:
-        discord_id (str): A string corresponding to the discord id of the user who made the request.
-        leetcode_name (str): A string corresponding to the provided LeetCode username.
+    Parameters:
+    discord_id (str): A string corresponding to the discord id of the user who made the request.
+    leetcode_name (str): A string corresponding to the provided LeetCode username.
 
-        Returns:
-        None
+    Returns:
+    None
     """
     
     await _db.execute(
@@ -51,19 +55,62 @@ async def set_leetcode_name(discord_id: str, leetcode_name: str) -> None:
 
 
 async def get_user_by_discord(discord_id: str):
+    """
+    Obtains user information from the database based on the provided Discord ID.
+
+    Parameters:
+    discord_id (str): A string corresponding to the discord id of the user who made the request.
+
+    Returns:
+    Either None, or information corresponding to the selected user.
+    """
+
     cursor = await _db.execute(
         "SELECT * FROM users WHERE discord_id = ?",
         (discord_id,),
     )
     return await cursor.fetchone()
 
+async def save_daily(date: str, name: str, difficulty: str, slug: str, link: str) -> None:
+    """
+    Inserts the corresponding problem and it's relevant information to the database.
 
-# TODO: Implement save_daily (don't know Response keys yet).
-async def save_daily(problem: dict) -> None:
-    raise NotImplementedError
+    Parameters:
+    date (str): The date corresponding to when the problem was the daily problem.
+    name (str): The name of the problem.
+    difficulty (str): The difficulty of the problem.
+    slug (str): The title slug that corresponds to the problem.
+    link (str): The link to the problem.
 
+    Returns:
+    None
+    """
+    
+    await _db.execute(
+        """
+        INSERT INTO problem (problem_name, difficulty, date, leetcode_link, slug)
+        VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(date) DO UPDATE SET
+            problem_name = excluded.problem_name,
+            difficulty = excluded.difficulty,
+            leetcode_link = excluded.leetcode_link,
+            slug = excluded.slug
+        """,
+        (name, difficulty, date, link, slug)
+    )
+    await _db.commit()
 
 async def get_daily(date: str):
+    """
+    Fetches the row that corresponds to the date of the daily challenge.
+
+    Parameters:
+    date (str): The date of the daily problem one wishes to find.
+
+    Returns:
+    None
+    """
+
     cursor = await _db.execute(
         "SELECT * FROM problem WHERE date = ?",
         (date,),
