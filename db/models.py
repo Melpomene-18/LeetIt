@@ -30,6 +30,20 @@ async def init_db(path: str = "leetcode.db") -> aiosqlite.Connection:
     # Returns the active database connection.
     return _db
 
+async def close_db() -> None:
+    """
+    Closes the database connection.
+
+    Parameters:
+    None
+
+    Return:
+    None
+    """
+    if _db is not None:
+        await _db.close()
+        _db = None
+
 async def set_leetcode_name(discord_id: str, leetcode_name: str) -> None:
     """
     Inserts or sets the LeetCode username and it's corresponding discord_id,
@@ -52,7 +66,6 @@ async def set_leetcode_name(discord_id: str, leetcode_name: str) -> None:
         (discord_id, leetcode_name),
     )
     await _db.commit()
-
 
 async def get_user_by_discord(discord_id: str):
     """
