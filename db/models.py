@@ -88,12 +88,12 @@ async def save_daily(date: str, name: str, difficulty: str, slug: str, link: str
     
     await _db.execute(
         """
-        INSERT INTO problem (problem_name, difficulty, date, leetcode_link, slug)
+        INSERT INTO problem (name, difficulty, date, link, slug)
         VALUES (?, ?, ?, ?, ?)
         ON CONFLICT(date) DO UPDATE SET
-            problem_name = excluded.problem_name,
+            name = excluded.name,
             difficulty = excluded.difficulty,
-            leetcode_link = excluded.leetcode_link,
+            link = excluded.link,
             slug = excluded.slug
         """,
         (name, difficulty, date, link, slug)

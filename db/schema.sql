@@ -8,11 +8,11 @@ CREATE TABLE IF NOT EXISTS users (
 
 CREATE TABLE IF NOT EXISTS problem (
     problem_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    problem_name TEXT NOT NULL,
-    problem_difficulty TEXT NOT NULL,
-    problem_date TEXT NOT NULL UNIQUE,
-    leetcode_link TEXT NOT NULL,
-    problem_slug TEXT NOT NULL UNIQUE
+    name TEXT NOT NULL,
+    difficulty TEXT NOT NULL,
+    date TEXT NOT NULL UNIQUE,
+    link TEXT NOT NULL,
+    slug TEXT NOT NULL UNIQUE
 );
 
 CREATE TABLE IF NOT EXISTS tips (
