@@ -4,23 +4,41 @@ from datetime import datetime, timezone
 _db: aiosqlite.Connection | None = None
 
 async def init_db(path: str = "leetcode.db") -> aiosqlite.Connection:
-    # Define and connect a global database to our path name.
+    """
+        Initializes the database, and creates it assuming it doesn't already exist.
+
+        Parameters:
+        path (str): The path and name that your database corresponds to, defaults to 'leetcode.db'.
+
+        Return:
+        aiosqlite.Connection: A connection class that corresponds to the database connection.
+    """
+    
     global _db
     _db = await aiosqlite.connect(path)
 
-    # Enable foreign keys for our database connection.
     _db.row_factory = aiosqlite.Row
     await _db.execute("PRAGMA foreign_keys = ON")
 
-    # Using the schema we created, read it as a text file, batching and executing each line.
     with open("db/schema.sql") as f:
         await _db.executescript(f.read())
     await _db.commit()
 
-    # Return our database connection for subsequent use.
     return _db
 
 async def set_leetcode_name(discord_id: str, leetcode_name: str) -> None:
+    """
+        Inserts or sets the LeetCode username and it's corresponding discord_id,
+        based on whether or not it already exists.
+
+        Parameters:
+        discord_id (str): A string corresponding to the discord id of the user who made the request.
+        leetcode_name (str): A string corresponding to the provided LeetCode username.
+
+        Returns:
+        None
+    """
+    
     await _db.execute(
         """
         INSERT INTO users (discord_id, leetcode_name)
