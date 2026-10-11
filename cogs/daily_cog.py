@@ -1,0 +1,126 @@
+import discord
+from discord import app_commands
+from discord.ext import commands, tasks
+from db import models
+from services import leetcode
+from datetime import datetime, timezone
+
+# A dictionary with key value pairs corresponding to a color based on its corresponding difficulty.
+DIFFICULTY_COLORS = {
+    "Easy": discord.Color.green(),
+    "Medium": discord.Color.yellow(),
+    "Hard": discord.Color.red(),
+}
+
+async def fetch_and_store_daily() -> dict:
+    """
+    Fetches the daily LeetCode, saving it, before returning it.
+
+    Parameters:
+    None
+
+    Returns:
+    dict: Dictionary corresponding to information about the daily LeetCode problem.
+    """
+    problem = await leetcode.get_daily_problem()
+    await models.save_daily(
+        problem["date"],
+        problem["title"],
+        problem["difficulty"],
+        problem["slug"],
+        problem["link"],
+    )
+    return problem
+
+
+def build_daily_embed(problem: dict) -> discord.Embed:
+    """
+    Builds the embed for the daily LeetCode problem.
+
+    Parameters:
+    problem (dict): The dictionary corresponding to the relevant LeetCode problem.
+
+    Returns:
+    discord.Embed: The Resultant embed built using information provided from the daily LeetCode Problem.
+    """
+    color = DIFFICULTY_COLORS.get(problem["difficulty"], discord.Color.blue())
+
+    embed = discord.Embed(
+        title=problem["title"],
+        url=problem["link"],
+        description="Today's LeetCode daily problem",
+        color=color,
+        timestamp=datetime.now(timezone.utc),
+    )
+
+    embed.add_field(name="Difficulty", value=problem["difficulty"], inline=True)
+    embed.add_field(name="Date", value=problem["date"], inline=True)
+    embed.add_field(name="Slug", value=f"`{problem['slug']}`", inline=True)
+
+    return embed
+
+class DailyCog(commands.Cog):
+    def __init__(self, bot):
+        self.bot = bot
+
+    def cog_load(self):
+        self.reminder_loop.start()
+
+    @tasks.loop(minutes=1)
+    async def reminder_loop(self):
+        now = datetime.now(timezone.utc)
+        today = now.strftime('%Y-%m-%d')
+
+        # Using now we isolate the hour, obtaining the scheduled users, before filtering them based on whether or not they have already been reminded.
+        scheduled_users = await models.get_settings_by_hour(now.hour)
+        filtered_users = [user for user in scheduled_users if not await models.was_reminded(user["guild_id"], today)]
+
+        # In the case that everyone has already been reminded, return.
+        if not filtered_users:
+            return
+
+        # Fetch and create the embed.
+        problem = await fetch_and_store_daily()
+        embed = build_daily_embed(problem)
+
+        # For every user that's remaining in the filtered users, resolve the channel before sending the embed and marking as reminded.
+        for user in filtered_users:
+            channel = self.bot.get_channel(int(user["channel_id"]))
+            if channel is None:
+                continue
+            
+            try:
+                await channel.send(embed=embed)
+                await models.mark_reminded(user["guild_id"], today)
+            except (discord.Forbidden, discord.HTTPException):
+                continue
+
+    @reminder_loop.before_loop
+    async def before_reminder_loop(self):
+        await self.bot.wait_until_ready()
+
+    @app_commands.command(name="daily", description="Fetches the daily LeetCode problem")
+    async def daily(self, interaction: discord.Interaction):
+        problem = await fetch_and_store_daily()
+        embed = build_daily_embed(problem)
+        await interaction.response.send_message(embed=embed)
+
+    @app_commands.command(name="set_reminder", description="Configure the daily reminder")
+    @app_commands.guild_only()
+    async def set_reminder(
+        self,
+        interaction: discord.Interaction,
+        channel: discord.TextChannel,
+        hour: app_commands.Range[int, 0, 23] = 9,
+    ):
+        await models.save_settings(
+            str(interaction.guild.id),
+            str(channel.id),
+            hour,
+        )
+        await interaction.response.send_message(
+            f"Reminders will be sent to {channel.mention} at {hour:02d}:00 UTC daily."
+        )
+
+async def setup(bot):
+    await bot.add_cog(DailyCog(bot))
