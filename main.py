@@ -15,6 +15,7 @@ class MyBot(commands.Bot):
 
     async def setup_hook(self):
         await models.init_db()
+        await self.load_extension("cogs.daily_cog")
         await self.load_extension("cogs.tracking_cog")
         await self.tree.sync()  # push slash commands to Discord.
 
