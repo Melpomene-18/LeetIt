@@ -116,8 +116,17 @@ async def get_daily(date: str):
     )
     return await cursor.fetchone()
 
-
 async def mark_complete(user_id: int, problem_id: int) -> bool:
+    """
+    Marks the daily problem as being complete.
+
+    Parameters:
+    user_id (str): An id that uniquely identifies the user in the database.
+    problem_id (str): An id that uniquely identifies the problem in the database.
+
+    Returns:
+    bool: True or False depending on whether or not the challenge is, or was already marked as completed.
+    """
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     cursor = await _db.execute(
         "INSERT OR IGNORE INTO completion (user_id, problem_id, completed_at) "
@@ -126,7 +135,6 @@ async def mark_complete(user_id: int, problem_id: int) -> bool:
     )
     await _db.commit()
     return cursor.rowcount == 1
-
 
 async def is_complete(user_id: int, problem_id: int) -> bool:
     cursor = await _db.execute(
@@ -146,3 +154,96 @@ async def save_tips(problem_id: int, tips) -> None:
 # TODO: Implement get_tips (similar case).
 async def get_tips(problem_id) -> None:
     raise NotImplementedError
+
+async def get_settings(guild_id: str):
+    """
+    Retrieves the settings configured for a specified server.
+
+    Parameters:
+    guild_id (str): Corresponds to the server id where the request was sent from.
+
+    Returns:
+    Either None, or information corresponding to the guild's configured settings.
+    """
+    
+    cursor = await _db.execute(
+        "SELECT * FROM guild_settings WHERE guild_id = ?",
+        (guild_id,),
+    )
+    return await cursor.fetchone()
+
+async def save_settings(guild_id: str, channel_id: str, reminder_hour: int) -> None:
+    """
+    Inserts or updates a guild's reminder configuration, keyed on guild_id.
+
+    Parameters:
+    guild_id (str): Corresponds to the server id where the request was sent from.
+    channel_id (str): The channel id to send reminders to.
+    reminder_hour (int): The hour (0-23, UTC) to fire the daily reminder.
+
+    Returns:
+    None
+    """
+
+    await _db.execute(
+        """
+        INSERT INTO guild_settings (guild_id, channel_id, reminder_hour)
+        VALUES (?, ?, ?)
+        ON CONFLICT(guild_id) DO UPDATE SET
+            channel_id = excluded.channel_id,
+            reminder_hour = excluded.reminder_hour
+        """,
+        (guild_id, channel_id, reminder_hour),
+    )
+    await _db.commit()
+
+async def get_settings_by_hour(reminder_hour: int):
+    """
+    Retrieves every guild's reminder configuration, used by the scheduler loop.
+
+    Parameters:
+    hour (int): The configured hour set.
+
+    Returns:
+    list: A list of rows, one per configured guild that matches the provided hour.
+    """
+
+    cursor = await _db.execute(
+        "SELECT * FROM guild_settings WHERE reminder_hour = ?",
+        (reminder_hour,),
+    )
+    return await cursor.fetchall()
+
+async def mark_reminded(guild_id: str, date: str) -> None:
+    """
+    Marks a guild as having been reminded for that day.
+
+    Parameters::
+    guild_id (str): The id of the corresponding guild to be reminded.
+    date (str): The current date, such that we can track when the server was reminded.
+
+    Return:
+    None
+    """
+    await _db.execute(
+        "INSERT OR IGNORE INTO reminder_sent (guild_id, date) VALUES (?, ?)",
+        (guild_id, date),
+    )
+    await _db.commit()
+
+async def was_reminded(guild_id: str, date: str) -> bool:
+    """
+    Checks whether or not a server was reminded for that day.
+
+    Parameters:
+    guild_id (str): The id of the corresponding guild to be checking.
+    date (str): The current date, such that we can track when the server was reminded.
+
+    Return:
+    bool: Corresponds to whether or not we already reminded the server.
+    """
+    cursor = await _db.execute(
+        "SELECT 1 FROM reminder_sent WHERE guild_id = ? AND date = ?",
+        (guild_id, date),
+    )
+    return await cursor.fetchone() is not None
