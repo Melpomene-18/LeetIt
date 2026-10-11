@@ -33,3 +33,15 @@ CREATE TABLE IF NOT EXISTS completion (
     FOREIGN KEY (problem_id) REFERENCES problem (problem_id),
     PRIMARY KEY (user_id, problem_id)
 );
+
+CREATE TABLE IF NOT EXISTS guild_settings (
+    guild_id TEXT PRIMARY KEY NOT NULL,
+    channel_id TEXT NOT NULL,
+    reminder_hour INTEGER NOT NULL CHECK (reminder_hour BETWEEN 0 AND 23)
+);
+
+CREATE TABLE IF NOT EXISTS reminder_sent (
+    guild_id TEXT NOT NULL,
+    date TEXT NOT NULL,
+    PRIMARY KEY (guild_id, date)
+);
