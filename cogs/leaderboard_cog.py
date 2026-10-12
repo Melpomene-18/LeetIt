@@ -1,6 +1,6 @@
 import discord
 from discord import app_commands
-from discord.ext import commands, tasks
+from discord.ext import commands
 from db import models
 
 RANGES = {
@@ -40,13 +40,14 @@ def build_leaderboard_embed(rows, title: str) -> discord.Embed:
 
 class LeaderboardView(discord.ui.View):
     def __init__(self):
-        super().__init__(timeout=None)
+        super().__init__(timeout=180)
 
     async def show_range(self, interaction, custom_id):
+        await interaction.response.defer()
         title, days = RANGES[custom_id]
         rows = await models.leaderboard(days)
         embed = build_leaderboard_embed(rows, title)
-        await interaction.response.edit_message(embed=embed)
+        await interaction.edit_original_response(embed=embed)
 
     @discord.ui.button(label="All Time", custom_id="lb_all")
     async def all_time(self, interaction, button):
