@@ -1,5 +1,5 @@
 import aiosqlite
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 _db: aiosqlite.Connection | None = None
 
@@ -143,9 +143,42 @@ async def is_complete(user_id: int, problem_id: int) -> bool:
     )
     return await cursor.fetchone() is not None
 
-# TODO: Implement leaderboard (wait till everything else is functional).
-async def leaderboard(days: int) -> None:
-    raise NotImplementedError
+async def leaderboard(days: int | None = None):
+    """
+    Returns the sorted Rows of the completions done by users, constrained by a given time.
+
+    Parameters:
+    days (int | None): The number of days you want to track when making the leaderboard. None is all time.
+
+    Returns:
+    None
+    """
+
+    if days is None:
+        query = """
+                SELECT users.leetcode_name, COUNT(*) AS completed
+                FROM completion
+                JOIN users ON completion.user_id = users.user_id
+                GROUP BY users.user_id
+                ORDER BY completed DESC
+        """
+        cursor = await _db.execute(query)
+    else:
+        target_date = datetime.now(timezone.utc) - timedelta(days=days)
+        cutoff_date = target_date.strftime("%Y-%m-%d")
+        query = """
+                SELECT users.leetcode_name, COUNT(*) AS completed
+                FROM completion
+                JOIN users ON completion.user_id = users.user_id
+                JOIN problem ON completion.problem_id = problem.problem_id
+                WHERE problem.date >= ?
+                GROUP BY users.user_id
+                ORDER BY completed DESC
+        """
+        params = (cutoff_date,)
+        cursor = await _db.execute(query, params)
+
+    return await cursor.fetchall()
 
 # TODO: Implement save_tips (unknown object body, requires AI implementation first).
 async def save_tips(problem_id: int, tips) -> None:
