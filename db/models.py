@@ -180,13 +180,45 @@ async def leaderboard(days: int | None = None):
 
     return await cursor.fetchall()
 
-# TODO: Implement save_tips (unknown object body, requires AI implementation first).
-async def save_tips(problem_id: int, tips) -> None:
-    raise NotImplementedError
+async def save_tips(problem_id: int, tips: list[str]) -> None:
+    """
+    Saves a list of tips to the tips table in the database.
 
-# TODO: Implement get_tips (similar case).
-async def get_tips(problem_id) -> None:
-    raise NotImplementedError
+    Parameters:
+    problem_id (int): An integer corresponding to the id of the problem.
+    tips (list[str]): A list of strings each containing a tip, indexed from 1-3.
+
+    Returns:
+    None
+    """
+
+    for index, tip in enumerate(tips, start=1):
+        await _db.execute(
+            """
+            INSERT OR IGNORE INTO tips (problem_id, tip_depth, tip_text)
+            VALUES (?, ?, ?)
+            """,
+            (problem_id, index, tip),
+        )
+    await _db.commit()
+
+
+async def get_tips(problem_id: int) -> list[str]:
+    """
+    Gets all tips related to provided problem_id.
+
+    Parameters:
+    problem_id (int): The id that corresponds to the problem you seek to find tips from.
+
+    Returns:
+    list[str]: The tips associated with a problem, ordered from vaguest to most specific.
+    """
+    cursor = await _db.execute(
+        "SELECT tip_text FROM tips WHERE problem_id = ? ORDER BY tip_depth",
+        (problem_id,),
+    )
+    rows = await cursor.fetchall()
+    return [row["tip_text"] for row in rows]
 
 async def get_settings(guild_id: str):
     """
