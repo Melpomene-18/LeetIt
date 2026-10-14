@@ -18,6 +18,7 @@ class MyBot(commands.Bot):
         await self.load_extension("cogs.daily_cog")
         await self.load_extension("cogs.tracking_cog")
         await self.load_extension("cogs.leaderboard_cog")
+        await self.load_extension("cogs.tips_cog")
         await self.tree.sync()  # Push slash commands to Discord.
 
 bot = MyBot()
