@@ -17,11 +17,12 @@ CREATE TABLE IF NOT EXISTS problem (
 
 CREATE TABLE IF NOT EXISTS tips (
     tips_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    problem_id INTEGER NOT NULL UNIQUE,
-    tip_depth INTEGER CHECK (tip_depth BETWEEN 1 AND 3) UNIQUE,
+    problem_id INTEGER NOT NULL,
+    tip_depth INTEGER CHECK (tip_depth BETWEEN 1 AND 3),
     tip_text TEXT NOT NULL,
 
     FOREIGN KEY (problem_id) REFERENCES problem (problem_id),
+    UNIQUE (problem_id, tip_depth)
 );
 
 CREATE TABLE IF NOT EXISTS completion (
