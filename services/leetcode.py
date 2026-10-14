@@ -1,6 +1,9 @@
 import httpx
 import re
 import html
+import logging
+
+logger = logging.getLogger(__name__)
 
 # Constants corresponding to the url, query, description query, description variables, and header, respectively.
 GRAPHQL_URL = "https://leetcode.com/graphql/"
@@ -42,12 +45,16 @@ async def fetch_daily() -> dict:
     dict: Dictionary representing the returned values retrieved by our fetch API.
     """
 
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            GRAPHQL_URL, json={"query": QUERY}, headers=HEADERS
-        )
-        response.raise_for_status()
-        data = response.json()
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                GRAPHQL_URL, json={"query": QUERY}, headers=HEADERS
+            )
+            response.raise_for_status()
+            data = response.json()
+    except (httpx.HTTPError, KeyError, ValueError) as e:
+        logger.error("Failed to fetch the daily LeetCode problem: %s", e)
+        raise
     return data["data"]["activeDailyCodingChallengeQuestion"]
 
 async def get_daily_problem() -> dict:
@@ -103,12 +110,16 @@ async def generate_problem_description(slug: str) -> dict:
     dict: A dictionary containing both the title, as well as description of the corresponding problem.
     """
 
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            GRAPHQL_URL, json={"query": DESCRIPTION_QUERY, "variables": {"slug": slug}}, headers=HEADERS
-        )
-        response.raise_for_status()
-        data = response.json()
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                GRAPHQL_URL, json={"query": DESCRIPTION_QUERY, "variables": {"slug": slug}}, headers=HEADERS
+            )
+            response.raise_for_status()
+            data = response.json()
+    except (httpx.HTTPError, KeyError, ValueError) as e:
+        logger.error("Failed to fetch description for slug %s: %s", slug, e)
+        raise
 
     return {
         "content": clean_content(data["data"]["question"]["content"])
