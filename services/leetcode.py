@@ -3,6 +3,7 @@ import re
 import html
 import logging
 
+# Sets up logging for the leetcode.py file.
 logger = logging.getLogger(__name__)
 
 # Constants corresponding to the url, query, description query, description variables, and header, respectively.
@@ -101,7 +102,7 @@ def clean_content(content: str) -> str:
 
 async def generate_problem_description(slug: str) -> dict:
     """
-    Sends a request to the LeetCode API for a description query (and title).
+    Sends a request to the LeetCode API for a description query.
 
     Parameters:
     slug (str): A slug used as a variable to access the relevant problem.
