@@ -4,3 +4,4 @@ discord.log
 .git
 __pycache__
 .env
+data/
