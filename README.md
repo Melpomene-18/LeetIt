@@ -67,7 +67,7 @@ LeetIt was designed in a way that separates our concerns into three layers. At t
 - Because LeetCode uses an undocumented GraphQL endpoint and is Cloudflare protected, the bot may be prone to 403 errors, or stop working without warning.
 - Uses an honour based system since the LeetCode API only displays the latest 20 completions, hence why we forego verification entirely.
 - Defaults to a UTC-hour based timezone to align with LeetCode, which as of now cannot be modified.
-- Current Regex implementation strips certain important tags from the problem description, such as things like: <sup>/<sub> (superscripts and subscripts).
+- Current Regex implementation strips certain important tags from the problem description, such as things like: \<sup>/\<sub> (superscripts and subscripts).
 
 ## License
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
