@@ -138,13 +138,6 @@ async def mark_complete(user_id: int, problem_id: int) -> bool:
     await _db.commit()
     return cursor.rowcount == 1
 
-async def is_complete(user_id: int, problem_id: int) -> bool:
-    cursor = await _db.execute(
-        "SELECT 1 FROM completion WHERE user_id = ? AND problem_id = ?",
-        (user_id, problem_id),
-    )
-    return await cursor.fetchone() is not None
-
 async def leaderboard(days: int | None = None):
     """
     Returns the sorted Rows of the completions done by users, constrained by a given time.
@@ -224,23 +217,6 @@ async def get_tips(problem_id: int) -> list[str]:
     )
     rows = await cursor.fetchall()
     return [row["tip_text"] for row in rows]
-
-async def get_settings(guild_id: str):
-    """
-    Retrieves the settings configured for a specified server.
-
-    Parameters:
-    guild_id (str): Corresponds to the server id where the request was sent from.
-
-    Returns:
-    Either None, or information corresponding to the guild's configured settings.
-    """
-    
-    cursor = await _db.execute(
-        "SELECT * FROM guild_settings WHERE guild_id = ?",
-        (guild_id,),
-    )
-    return await cursor.fetchone()
 
 async def save_settings(guild_id: str, channel_id: str, reminder_hour: int) -> None:
     """
