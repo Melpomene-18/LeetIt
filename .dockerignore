@@ -1,0 +1,6 @@
+.venv
+leetcode.db
+discord.log
+.git
+__pycache__
+.env
