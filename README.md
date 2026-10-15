@@ -24,8 +24,15 @@ LeetIt was designed in a way that separates our concerns into three layers. At t
 1. Before anything else, ensure that you have a valid Discord Token, as well as an OpenAI compatible API key, as they are required.
 2. Pull the project using `git clone https://github.com/Melpomene-18/LeetIt.git`, before installing the required dependencies using `pip install -r requirements.txt`.
 3. Invite your Discord bot to the desired server, ensuring that for OAuth2 scopes you have checked: bot + application.commands.
-4. Use `cp .env.example .env`, and fill in the environment values. Values containing spaces or special characters should be wrapped with quotation marks (I.e., `VALUE="<Some value here>"`), while plain values do not need them.
+4. Use `cp .env.example .env`, and fill in the environment values. Avoid wrapping variables in quotes, especially if you intend at some point to use the Docker setup instead, as this will mess up .env parsing.
 5. Run the program using `python main.py`.
+
+## Docker Setup (Recommended)
+1. Before anything else, ensure that you have a valid Discord Token, as well as an OpenAI compatible API key, as they are required.
+2. Pull the project using `git clone https://github.com/Melpomene-18/LeetIt.git`.
+3. Use `cp .env.example .env`, and fill in the environment values. Avoid wrapping variables in quotes, as this will mess up Dockers .env parsing.
+4. In the directory where the Dockerfile is contained, build it using `docker build -t leetit .`.
+5. Now run it using `docker run -d --env-file .env -v ./data:/app/data leetit` (Note: This persists our logging and database into the ./data host folder by default). This also serves as a clean to compromise to remain idiomatic with Discord.py's logging, as Docker only reads through stderr and stdout, as opposed to our discord.log file.  
 
 ## Configuration
 | Variable | Purpose | Example |
