@@ -1,5 +1,6 @@
 # LeetIt
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 LeetIt is a daily reminder bot for Discord that implements an honour based completion system,
 leaderboard, and serves the users with AI-generated hints.
 
