@@ -10,6 +10,7 @@ class TrackingCog(commands.Cog):
 
     @app_commands.command(name="link", description="Link your LeetCode account")
     async def link(self, interaction: discord.Interaction, leetcode_username: str):
+        """Links the provided username to the user_id, setting it in the database."""
         discord_id_str = str(interaction.user.id)
 
         # Sets the username in the database, before informing the user.
@@ -18,6 +19,7 @@ class TrackingCog(commands.Cog):
 
     @app_commands.command(name="mark", description="Mark a daily LeetCode problem as complete")
     async def mark(self, interaction: discord.Interaction):
+        """Marks a daily challenge as being complete."""
         discord_id_str = str(interaction.user.id)
         today_str = datetime.now(timezone.utc).strftime('%Y-%m-%d')
 
