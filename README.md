@@ -37,10 +37,10 @@ LeetIt was designed in a way that separates our concerns into three layers. At t
 ## Commands
 | Command | What it does |
 | :--- | :--- |
-| /link <leetcode_username> | Links your account |
+| /link leetcode_username | Links your account |
 | /mark | Mark today's daily LeetCode problem as complete |
 | /daily | Show today's daily LeetCode problem |
-| /set_reminder <channel> | Configures the daily reminder |
+| /set_reminder channel hour | Configures the daily reminder |
 | /leaderboard | Completion leaderboard with time-range buttons |
 | /tips | Ephemeral tips, shown one at the time |
 
