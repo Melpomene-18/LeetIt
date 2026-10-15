@@ -61,7 +61,7 @@ async def get_user_by_discord(discord_id: str):
     discord_id (str): A string corresponding to the discord id of the user who made the request.
 
     Returns:
-    Either None, or information corresponding to the selected user.
+    Row: Returns a row containing corresponding to the user_id.
     """
 
     cursor = await _db.execute(
@@ -95,7 +95,7 @@ async def save_daily(date: str, name: str, difficulty: str, slug: str, link: str
             link = excluded.link,
             slug = excluded.slug
         """,
-        (name, difficulty, date, link, slug)
+        (name, difficulty, date, link, slug),
     )
     await _db.commit()
 
@@ -107,7 +107,7 @@ async def get_daily(date: str):
     date (str): The date of the daily problem one wishes to find.
 
     Returns:
-    None
+    Row: Returns the row corresponding to the daily challenge.
     """
 
     cursor = await _db.execute(
@@ -121,16 +121,18 @@ async def mark_complete(user_id: int, problem_id: int) -> bool:
     Marks the daily problem as being complete.
 
     Parameters:
-    user_id (str): An id that uniquely identifies the user in the database.
-    problem_id (str): An id that uniquely identifies the problem in the database.
+    user_id (int): An id that uniquely identifies the user in the database.
+    problem_id (int): An id that uniquely identifies the problem in the database.
 
     Returns:
     bool: True or False depending on whether or not the challenge is, or was already marked as completed.
     """
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     cursor = await _db.execute(
-        "INSERT OR IGNORE INTO completion (user_id, problem_id, completed_at) "
-        "VALUES (?, ?, ?)",
+        """
+        INSERT OR IGNORE INTO completion (user_id, problem_id, completed_at)
+        VALUES (?, ?, ?)
+        """,
         (user_id, problem_id, now),
     )
     await _db.commit()
@@ -151,33 +153,36 @@ async def leaderboard(days: int | None = None):
     days (int | None): The number of days you want to track when making the leaderboard. None is all time.
 
     Returns:
-    None
+    Rows: Rows corresponding to users, ordered by number of completions.
     """
 
     if days is None:
-        query = """
-                SELECT users.leetcode_name, COUNT(*) AS completed
-                FROM completion
-                JOIN users ON completion.user_id = users.user_id
-                GROUP BY users.user_id
-                ORDER BY completed DESC
-        """
-        cursor = await _db.execute(query)
+        cursor = await _db.execute(
+            """
+            SELECT users.leetcode_name, COUNT(*) AS completed
+            FROM completion
+            JOIN users ON completion.user_id = users.user_id
+            GROUP BY users.user_id
+            ORDER BY completed DESC
+            LIMIT 10
+            """
+        )
     else:
         target_date = datetime.now(timezone.utc) - timedelta(days=days)
         cutoff_date = target_date.strftime("%Y-%m-%d")
-        query = """
-                SELECT users.leetcode_name, COUNT(*) AS completed
-                FROM completion
-                JOIN users ON completion.user_id = users.user_id
-                JOIN problem ON completion.problem_id = problem.problem_id
-                WHERE problem.date >= ?
-                GROUP BY users.user_id
-                ORDER BY completed DESC
-        """
-        params = (cutoff_date,)
-        cursor = await _db.execute(query, params)
-
+        cursor = await _db.execute(
+            """
+            SELECT users.leetcode_name, COUNT(*) AS completed
+            FROM completion
+            JOIN users ON completion.user_id = users.user_id
+            JOIN problem ON completion.problem_id = problem.problem_id
+            WHERE problem.date >= ?
+            GROUP BY users.user_id
+            ORDER BY completed DESC
+            LIMIT 10
+            """,
+            (cutoff_date,),
+        )
     return await cursor.fetchall()
 
 async def save_tips(problem_id: int, tips: list[str]) -> None:
@@ -202,7 +207,6 @@ async def save_tips(problem_id: int, tips: list[str]) -> None:
         )
     await _db.commit()
 
-
 async def get_tips(problem_id: int) -> list[str]:
     """
     Gets all tips related to provided problem_id.
@@ -213,6 +217,7 @@ async def get_tips(problem_id: int) -> list[str]:
     Returns:
     list[str]: The tips associated with a problem, ordered from vaguest to most specific.
     """
+
     cursor = await _db.execute(
         "SELECT tip_text FROM tips WHERE problem_id = ? ORDER BY tip_depth",
         (problem_id,),
@@ -267,7 +272,7 @@ async def get_settings_by_hour(reminder_hour: int):
     Retrieves every guild's reminder configuration, used by the scheduler loop.
 
     Parameters:
-    hour (int): The configured hour set.
+    reminder_hour (int): The configured hour set.
 
     Returns:
     list: A list of rows, one per configured guild that matches the provided hour.
@@ -283,13 +288,14 @@ async def mark_reminded(guild_id: str, date: str) -> None:
     """
     Marks a guild as having been reminded for that day.
 
-    Parameters::
+    Parameters:
     guild_id (str): The id of the corresponding guild to be reminded.
     date (str): The current date, such that we can track when the server was reminded.
 
-    Return:
+    Returns:
     None
     """
+    
     await _db.execute(
         "INSERT OR IGNORE INTO reminder_sent (guild_id, date) VALUES (?, ?)",
         (guild_id, date),
@@ -304,9 +310,10 @@ async def was_reminded(guild_id: str, date: str) -> bool:
     guild_id (str): The id of the corresponding guild to be checking.
     date (str): The current date, such that we can track when the server was reminded.
 
-    Return:
+    Returns:
     bool: Corresponds to whether or not we already reminded the server.
     """
+
     cursor = await _db.execute(
         "SELECT 1 FROM reminder_sent WHERE guild_id = ? AND date = ?",
         (guild_id, date),
