@@ -3,7 +3,7 @@ from datetime import datetime, timezone, timedelta
 
 _db: aiosqlite.Connection | None = None
 
-async def init_db(path: str = "leetcode.db") -> aiosqlite.Connection:
+async def init_db(path: str = "data/leetcode.db") -> aiosqlite.Connection:
     """
     Initializes the database, and creates it assuming it doesn't already exist.
 

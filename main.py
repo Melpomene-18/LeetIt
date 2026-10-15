@@ -24,5 +24,5 @@ class MyBot(commands.Bot):
 bot = MyBot()
 
 # Set up the discord logging, before starting the bot.
-handler = logging.FileHandler(filename="discord.log", encoding="utf-8", mode="a")
+handler = logging.FileHandler(filename="data/discord.log", encoding="utf-8", mode="a")
 bot.run(os.getenv("DISCORD_TOKEN"), log_handler=handler)
