@@ -8,7 +8,7 @@ async def init_db(path: str = "data/leetcode.db") -> aiosqlite.Connection:
     Initializes the database, and creates it assuming it doesn't already exist.
 
     Parameters:
-    path (str): The path and name that your database corresponds to, defaults to 'leetcode.db'.
+    path (str): The path and name that your database corresponds to, defaults to 'data/leetcode.db'.
 
     Return:
     aiosqlite.Connection: A connection class that corresponds to the database connection.
