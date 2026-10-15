@@ -21,7 +21,7 @@ LeetIt was designed in a way that separates our concerns into three layers. At t
 
 ## Basic Setup
 1. Before anything else, ensure that you have a valid Discord Token, as well as an OpenAI compatible API key, as they are required.
-2. Pull the project using `git clone <link goes here>`, before installing the required dependencies using `pip install -r requirements.txt`.
+2. Pull the project using `git clone https://github.com/Melpomene-18/LeetIt.git`, before installing the required dependencies using `pip install -r requirements.txt`.
 3. Invite your Discord bot to the desired server, ensuring that for OAuth2 scopes you have checked: bot + application.commands.
 4. Use `cp .env.example .env`, and fill in the environment values. Values containing spaces or special characters should be wrapped with quotation marks (I.e., `VALUE="<Some value here>"`), while plain values do not need them.
 5. Run the program using `python main.py`.
