@@ -3,6 +3,7 @@ from discord import app_commands
 from discord.ext import commands
 from db import models
 
+# Ranges for the leaderboard.
 RANGES = {
     "lb_all": ("All Time", None),
     "lb_7d": ("Last 7 Days", 7),
@@ -43,6 +44,7 @@ class LeaderboardView(discord.ui.View):
         super().__init__(timeout=180)
 
     async def show_range(self, interaction, custom_id):
+        """Shows the leaderboard in its range, based on the provided custom_id."""
         await interaction.response.defer()
         title, days = RANGES[custom_id]
         rows = await models.leaderboard(days)
@@ -67,6 +69,7 @@ class LeaderboardCog(commands.Cog):
 
     @app_commands.command(name="leaderboard", description="Displays the all time leaderboard")
     async def leaderboard(self, interaction: discord.Interaction):
+        """Displays the leaderboard, defaulting to displaying by All Time."""
         rows = await models.leaderboard(None)
         embed = build_leaderboard_embed(rows, "All Time")
         await interaction.response.send_message(embed=embed, view=LeaderboardView())
