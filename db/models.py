@@ -1,7 +1,9 @@
 import aiosqlite
 from datetime import datetime, timezone, timedelta
+from pathlib import Path
 
 _db: aiosqlite.Connection | None = None
+SCHEMA_PATH = Path(__file__).parent / "schema.sql" # Resolves an absolute path.
 
 async def init_db(path: str = "data/leetcode.db") -> aiosqlite.Connection:
     """
@@ -23,7 +25,7 @@ async def init_db(path: str = "data/leetcode.db") -> aiosqlite.Connection:
 
     # Enables foreign keys, and initializes the database based on the schema file.
     await _db.execute("PRAGMA foreign_keys = ON")
-    with open("db/schema.sql") as f:
+    with open(SCHEMA_PATH) as f:
         await _db.executescript(f.read())
     await _db.commit()
 
