@@ -74,33 +74,37 @@ class DailyCog(commands.Cog):
     @tasks.loop(minutes=1)
     async def reminder_loop(self):
         """Reminder loop to ensure that servers not yet notified have their users thusly reminded."""
-        now = datetime.now(timezone.utc)
-        today = now.strftime('%Y-%m-%d')
+        # We try/except the entire loop since there is the possibility that the LeetCode, and the like is unavailable.
+        try:
+            now = datetime.now(timezone.utc)
+            today = now.strftime('%Y-%m-%d')
 
-        # Using now we isolate the hour, obtaining the scheduled users, before filtering them based on whether or not they have already been reminded.
-        scheduled_users = await models.get_settings_by_hour(now.hour)
-        filtered_users = [user for user in scheduled_users if not await models.was_reminded(user["guild_id"], today)]
+            # Using now we isolate the hour, obtaining the scheduled users, before filtering them based on whether or not they have already been reminded.
+            scheduled_users = await models.get_settings_by_hour(now.hour)
+            filtered_users = [user for user in scheduled_users if not await models.was_reminded(user["guild_id"], today)]
 
-        # In the case that everyone has already been reminded, return.
-        if not filtered_users:
-            return
+            # In the case that everyone has already been reminded, return.
+            if not filtered_users:
+                return
 
-        # Fetch and create the embed.
-        problem = await fetch_and_store_daily()
-        embed = build_daily_embed(problem)
+            # Fetch and create the embed.
+            problem = await fetch_and_store_daily()
+            embed = build_daily_embed(problem)
 
-        # For every user that's remaining in the filtered users, resolve the channel before sending the embed and marking as reminded.
-        for user in filtered_users:
-            channel = self.bot.get_channel(int(user["channel_id"]))
-            if channel is None:
-                continue
-            
-            try:
-                await channel.send(embed=embed)
-                await models.mark_reminded(user["guild_id"], today)
-            except (discord.Forbidden, discord.HTTPException) as e:
-                logger.warning("Reminder send failed for guild %s: %s", user["guild_id"], e)
-                continue
+            # For every user that's remaining in the filtered users, resolve the channel before sending the embed and marking as reminded.
+            for user in filtered_users:
+                channel = self.bot.get_channel(int(user["channel_id"]))
+                if channel is None:
+                    continue
+                
+                try:
+                    await channel.send(embed=embed)
+                    await models.mark_reminded(user["guild_id"], today)
+                except (discord.Forbidden, discord.HTTPException) as e:
+                    logger.warning("Reminder send failed for guild %s: %s", user["guild_id"], e)
+                    continue
+        except Exception:
+            logger.exception("Reminder loop iteration failed.")
 
     @reminder_loop.before_loop
     async def before_reminder_loop(self):
@@ -109,12 +113,22 @@ class DailyCog(commands.Cog):
     @app_commands.command(name="daily", description="Fetches the daily LeetCode problem")
     async def daily(self, interaction: discord.Interaction):
         """Fetches the daily problem."""
-        problem = await fetch_and_store_daily()
+        await interaction.response.defer()
+
+        # In the case that the LeetCode servers are down, provide a followup.
+        try:
+            problem = await fetch_and_store_daily()
+        except:
+            logger.exception("Daily command failed.")
+            await interaction.followup.send("Couldn't reach LeetCode right now.", ephemeral=True)
+            return
+        
         embed = build_daily_embed(problem)
         await interaction.response.send_message(embed=embed)
 
     @app_commands.command(name="set_reminder", description="Configure the daily reminder")
     @app_commands.guild_only()
+    @app_commands.default_permissions(manage_guild=True)
     async def set_reminder(self, interaction: discord.Interaction, channel: discord.TextChannel, hour: app_commands.Range[int, 0, 23] = 9):
         """Sets the reminder to a designated channel, and at a specified time optionally."""
         await models.save_settings(
@@ -122,9 +136,7 @@ class DailyCog(commands.Cog):
             str(channel.id),
             hour,
         )
-        await interaction.response.send_message(
-            f"Reminders will be sent to {channel.mention} at {hour:02d}:00 UTC daily."
-        )
+        await interaction.response.send_message(f"Reminders will be sent to {channel.mention} at {hour:02d}:00 UTC daily.")
 
 async def setup(bot):
     await bot.add_cog(DailyCog(bot))
