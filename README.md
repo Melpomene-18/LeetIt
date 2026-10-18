@@ -19,6 +19,7 @@ LeetIt was designed in a way that separates our concerns into three layers. At t
 - aiosqlite
 - httpx
 - openai
+- pytest
 
 ## Basic Setup
 1. Before anything else, ensure that you have a valid Discord Token, as well as an OpenAI compatible API key, as they are required.
