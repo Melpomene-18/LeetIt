@@ -8,11 +8,13 @@ import logging
 load_dotenv()
 logger = logging.getLogger(__name__)
 
-# Creates the client.
-client = AsyncOpenAI(
+# Creates a default client, and model.
+DEFAULT_CLIENT = AsyncOpenAI(
     api_key=os.getenv("OPENAI_API_KEY"),
     base_url=os.getenv("OPENAI_BASE_URL")
 )
+
+DEFAULT_MODEL = (os.getenv("AI_MODEL", "deepseek-flash"))
 
 # A constant representing our system prompt for our client connection.
 SYSTEM_PROMPT = (
@@ -32,7 +34,7 @@ SYSTEM_PROMPT = (
     """
 )
 
-async def generate_tips(title: str, content: str) -> list[str]:
+async def generate_tips(title: str, content: str, client: AsyncOpenAI=DEFAULT_CLIENT, model: str=DEFAULT_MODEL) -> list[str]:
     """
     Generate tips for the corresponding LeetCode problem.
 
@@ -50,7 +52,7 @@ async def generate_tips(title: str, content: str) -> list[str]:
         """
     
         text = await client.chat.completions.create(
-            model=os.getenv("AI_MODEL"),
+            model=model,
             messages=[
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": user},
