@@ -95,7 +95,7 @@ class DailyCog(commands.Cog):
             for user in filtered_users:
                 channel = self.bot.get_channel(int(user["channel_id"]))
                 if channel is None:
-                    continue
+                    continue # TODO: Implement a more elegant solution.
                 
                 try:
                     await channel.send(embed=embed)
