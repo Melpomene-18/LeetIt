@@ -32,7 +32,7 @@ class TrackingCog(commands.Cog):
         # Grabs the problem, and checks if the daily problem has been saved.
         problem_row = await models.get_daily(today_str)
         if problem_row is None:
-            await interaction.response.send_message("No daily problem saved yet.")
+            await interaction.response.send_message("No daily problem saved yet (use /daily, or wait for the scheduler if active).")
             return
 
         # Marks the problem as being completed or not, based on the value stored in result.
