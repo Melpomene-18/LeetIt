@@ -1,7 +1,7 @@
 import pytest
 from db import models
 from datetime import datetime, timedelta
-from conftest import seed_user, seed_problem
+from helpers import seed_user, seed_problem
 
 @pytest.mark.asyncio
 async def test_mark_complete(db):
